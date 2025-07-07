@@ -1,18 +1,37 @@
 diff --git a/server/.golangci.yml b/server/.golangci.yml
-index 17dd33e925..fd716e15fc 100644
+index d3f09acf71..f33c2db162 100644
 --- a/server/.golangci.yml
 +++ b/server/.golangci.yml
-@@ -59,4 +59,4 @@ issues:
- 
-     - linters:
-         - errcheck
--      path: "channels|platform|cmd/mattermost|public/model|public/plugin|public/shared/mlog|enterprise/ldap"
-+      path: "channels|platform|cmd/mostlymatter|public/model|public/plugin|public/shared/mlog|enterprise/ldap"
+@@ -136,15 +136,15 @@ linters:
+           channels/store/storetest/team_store.go|\
+           channels/store/storetest/thread_store.go|\
+           channels/store/storetest/user_store.go|\
+-          cmd/mattermost/commands/cmdtestlib.go|\
+-          cmd/mattermost/commands/db.go|\
+-          cmd/mattermost/commands/export.go|\
+-          cmd/mattermost/commands/import.go|\
+-          cmd/mattermost/commands/jobserver.go|\
+-          cmd/mattermost/commands/server.go|\
+-          cmd/mattermost/commands/server_test.go|\
+-          cmd/mattermost/commands/test.go|\
+-          cmd/mattermost/commands/version.go|\
++          cmd/mostlymatter/commands/cmdtestlib.go|\
++          cmd/mostlymatter/commands/db.go|\
++          cmd/mostlymatter/commands/export.go|\
++          cmd/mostlymatter/commands/import.go|\
++          cmd/mostlymatter/commands/jobserver.go|\
++          cmd/mostlymatter/commands/server.go|\
++          cmd/mostlymatter/commands/server_test.go|\
++          cmd/mostlymatter/commands/test.go|\
++          cmd/mostlymatter/commands/version.go|\
+           platform/services/cache/lru_striped.go|\
+           platform/services/cache/lru_striped_bench_test.go|\
+           platform/services/cache/lru_striped_test.go|\
 diff --git a/server/Makefile b/server/Makefile
-index 76b5c1c935..4290a1e1a9 100644
+index 67fae2ca1e..992727ca9b 100644
 --- a/server/Makefile
 +++ b/server/Makefile
-@@ -59,7 +59,7 @@ MMCTL_LDFLAGS += -X "$(MMCTL_PKG).buildDate=$(MMCTL_BUILD_DATE)"
+@@ -58,7 +58,7 @@ MMCTL_LDFLAGS += -X "$(MMCTL_PKG).commitDate=$(MMCTL_COMMIT_DATE)"
  
  # Enterprise
  BUILD_ENTERPRISE_DIR ?= ../../enterprise
@@ -21,7 +40,7 @@ index 76b5c1c935..4290a1e1a9 100644
  BUILD_ENTERPRISE_READY = false
  BUILD_TYPE_NAME = team
  BUILD_HASH_ENTERPRISE = none
-@@ -125,16 +125,16 @@ GO_VERSION_VALIDATION_ERR_MSG = Golang version is not supported, please update t
+@@ -136,18 +136,18 @@ GO_COMPATIBILITY_TEST_VERSIONS := 1.22.7 1.23.6
  # GOOS/GOARCH of the build host, used to determine whether we're cross-compiling or not
  BUILDER_GOOS_GOARCH="$(shell $(GO) env GOOS)_$(shell $(GO) env GOARCH)"
  
@@ -35,17 +54,21 @@ index 76b5c1c935..4290a1e1a9 100644
 -DIST_PATH_LIN_ARM64=$(DIST_ROOT)/linux_arm64/mattermost
 -DIST_PATH_OSX_AMD64=$(DIST_ROOT)/darwin_amd64/mattermost
 -DIST_PATH_OSX_ARM64=$(DIST_ROOT)/darwin_arm64/mattermost
+-DIST_PATH_FREEBSD_AMD64=$(DIST_ROOT)/freebsd_amd64/mattermost
+-DIST_PATH_FREEBSD_ARM64=$(DIST_ROOT)/freebsd_arm64/mattermost
 -DIST_PATH_WIN=$(DIST_ROOT)/windows/mattermost
 +DIST_PATH=$(DIST_ROOT)/mostlymatter
 +DIST_PATH_LIN_AMD64=$(DIST_ROOT)/linux_amd64/mostlymatter
 +DIST_PATH_LIN_ARM64=$(DIST_ROOT)/linux_arm64/mostlymatter
 +DIST_PATH_OSX_AMD64=$(DIST_ROOT)/darwin_amd64/mostlymatter
 +DIST_PATH_OSX_ARM64=$(DIST_ROOT)/darwin_arm64/mostlymatter
++DIST_PATH_FREEBSD_AMD64=$(DIST_ROOT)/freebsd_amd64/mostlymatter
++DIST_PATH_FREEBSD_ARM64=$(DIST_ROOT)/freebsd_arm64/mostlymatter
 +DIST_PATH_WIN=$(DIST_ROOT)/windows/mostlymatter
  
  # Packages lists
  TE_PACKAGES=$(shell $(GO) list ./public/...) $(shell $(GO) list ./... | grep -vE 'server/v8/cmd/mmctl')
-@@ -718,7 +718,7 @@ clean: stop-docker ## Clean up everything except persistent server data.
+@@ -800,7 +800,7 @@ clean: setup-go-work stop-docker ## Clean up everything except persistent server
  	rm -f *.out
  	rm -f *.test
  	rm -f channels/imports/imports.go
@@ -55,20 +78,20 @@ index 76b5c1c935..4290a1e1a9 100644
  nuke: clean clean-docker ## Clean plus removes persistent server data.
  	@echo BOOM
 diff --git a/server/channels/app/limits.go b/server/channels/app/limits.go
-index ff216fd74c..053b4af4a7 100644
+index 45448e4b2b..89f2ff9a81 100644
 --- a/server/channels/app/limits.go
 +++ b/server/channels/app/limits.go
-@@ -12,8 +12,8 @@ import (
+@@ -10,8 +10,8 @@ import (
  )
  
  const (
--	maxUsersLimit     = 5_000
--	maxUsersHardLimit = 11_000
+-	maxUsersLimit     = 200
+-	maxUsersHardLimit = 250
 +	maxUsersLimit     = 5_000_000
-+	maxUsersHardLimit = 11_000_000
++	maxUsersHardLimit = 10_000_000
  )
  
- func (a *App) GetServerLimits() (*model.ServerLimits, *model.AppError) {
+ // GetServerLimits returns the server's seat/post-history limits. The license-derived
 diff --git a/server/cmd/mattermost/commands/cmdtestlib.go b/server/cmd/mostlymatter/commands/cmdtestlib.go
 similarity index 100%
 rename from server/cmd/mattermost/commands/cmdtestlib.go
@@ -77,7 +100,7 @@ diff --git a/server/cmd/mattermost/commands/db.go b/server/cmd/mostlymatter/comm
 similarity index 97%
 rename from server/cmd/mattermost/commands/db.go
 rename to server/cmd/mostlymatter/commands/db.go
-index 17c96c0c45..4a5c210479 100644
+index c8f45674e3..47a8527596 100644
 --- a/server/cmd/mattermost/commands/db.go
 +++ b/server/cmd/mostlymatter/commands/db.go
 @@ -34,13 +34,13 @@ var InitDbCmd = &cobra.Command{
@@ -111,20 +134,20 @@ similarity index 100%
 rename from server/cmd/mattermost/commands/exec_command_test.go
 rename to server/cmd/mostlymatter/commands/exec_command_test.go
 diff --git a/server/cmd/mattermost/commands/export.go b/server/cmd/mostlymatter/commands/export.go
-similarity index 89%
+similarity index 92%
 rename from server/cmd/mattermost/commands/export.go
 rename to server/cmd/mostlymatter/commands/export.go
-index 5e2894ada4..f7e916958f 100644
+index 3dca195c59..ac4f547927 100644
 --- a/server/cmd/mattermost/commands/export.go
 +++ b/server/cmd/mostlymatter/commands/export.go
-@@ -21,38 +21,38 @@ import (
+@@ -19,14 +19,14 @@ import (
  
  var ExportCmd = &cobra.Command{
  	Use:   "export",
 -	Short: "Export data from Mattermost",
 -	Long:  "Export data from Mattermost in a format suitable for import into a third-party application or another Mattermost instance",
 +	Short: "Export data from Mostlymatter",
-+	Long:  "Export data from Mostlymatter in a format suitable for import into a third-party application or another Mattermost instance",
++	Long:  "Export data from Mostlymatter in a format suitable for import into a third-party application or another Mostlymatter instance",
  }
  
  var ScheduleExportCmd = &cobra.Command{
@@ -136,37 +159,7 @@ index 5e2894ada4..f7e916958f 100644
  	Example: "export schedule --format=actiance --exportFrom=12345 --timeoutSeconds=12345",
  	RunE:    scheduleExportCmdF,
  }
- 
- var CsvExportCmd = &cobra.Command{
- 	Use:     "csv",
--	Short:   "Export data from Mattermost in CSV format",
--	Long:    "Export data from Mattermost in CSV format",
-+	Short:   "Export data from Mostlymatter in CSV format",
-+	Long:    "Export data from Mostlymatter in CSV format",
- 	Example: "export csv --exportFrom=12345",
- 	RunE:    buildExportCmdF("csv"),
- }
- 
- var ActianceExportCmd = &cobra.Command{
- 	Use:     "actiance",
--	Short:   "Export data from Mattermost in Actiance format",
--	Long:    "Export data from Mattermost in Actiance format",
-+	Short:   "Export data from Mostlymatter in Actiance format",
-+	Long:    "Export data from Mostlymatter in Actiance format",
- 	Example: "export actiance --exportFrom=12345",
- 	RunE:    buildExportCmdF("actiance"),
- }
- 
- var GlobalRelayZipExportCmd = &cobra.Command{
- 	Use:     "global-relay-zip",
--	Short:   "Export data from Mattermost into a zip file containing emails to send to Global Relay for debug and testing purposes only.",
--	Long:    "Export data from Mattermost into a zip file containing emails to send to Global Relay for debug and testing purposes only. This does not archive any information in Global Relay.",
-+	Short:   "Export data from Mostlymatter into a zip file containing emails to send to Global Relay for debug and testing purposes only.",
-+	Long:    "Export data from Mostlymatter into a zip file containing emails to send to Global Relay for debug and testing purposes only. This does not archive any information in Global Relay.",
- 	Example: "export global-relay-zip --exportFrom=12345",
- 	RunE:    buildExportCmdF("globalrelay-zip"),
- }
-@@ -60,7 +60,7 @@ var GlobalRelayZipExportCmd = &cobra.Command{
+@@ -34,7 +34,7 @@ var ScheduleExportCmd = &cobra.Command{
  var BulkExportCmd = &cobra.Command{
  	Use:     "bulk [file]",
  	Short:   "Export bulk data.",
@@ -175,18 +168,14 @@ index 5e2894ada4..f7e916958f 100644
  	Example: "export bulk bulk_data.json",
  	RunE:    bulkExportCmdF,
  	Args:    cobra.ExactArgs(1),
-diff --git a/server/cmd/mattermost/commands/export_test.go b/server/cmd/mostlymatter/commands/export_test.go
-similarity index 100%
-rename from server/cmd/mattermost/commands/export_test.go
-rename to server/cmd/mostlymatter/commands/export_test.go
 diff --git a/server/cmd/mattermost/commands/import.go b/server/cmd/mostlymatter/commands/import.go
 similarity index 98%
 rename from server/cmd/mattermost/commands/import.go
 rename to server/cmd/mostlymatter/commands/import.go
-index e02cebdc32..c76b9425a3 100644
+index 85448c62e8..7ea496d121 100644
 --- a/server/cmd/mattermost/commands/import.go
 +++ b/server/cmd/mostlymatter/commands/import.go
-@@ -32,7 +32,7 @@ var SlackImportCmd = &cobra.Command{
+@@ -31,7 +31,7 @@ var SlackImportCmd = &cobra.Command{
  var BulkImportCmd = &cobra.Command{
  	Use:     "bulk [file]",
  	Short:   "Import bulk data.",
@@ -203,7 +192,7 @@ diff --git a/server/cmd/mattermost/commands/jobserver.go b/server/cmd/mostlymatt
 similarity index 88%
 rename from server/cmd/mattermost/commands/jobserver.go
 rename to server/cmd/mostlymatter/commands/jobserver.go
-index 60b570bea6..5ab12fc0cb 100644
+index 1cc71e82c4..42cbe289c1 100644
 --- a/server/cmd/mattermost/commands/jobserver.go
 +++ b/server/cmd/mostlymatter/commands/jobserver.go
 @@ -18,7 +18,7 @@ import (
@@ -274,10 +263,10 @@ diff --git a/server/cmd/mattermost/commands/server.go b/server/cmd/mostlymatter/
 similarity index 96%
 rename from server/cmd/mattermost/commands/server.go
 rename to server/cmd/mostlymatter/commands/server.go
-index 5f73ba0501..2de7469081 100644
+index 76d33bfaf3..0100abc12a 100644
 --- a/server/cmd/mattermost/commands/server.go
 +++ b/server/cmd/mostlymatter/commands/server.go
-@@ -27,7 +27,7 @@ import (
+@@ -26,7 +26,7 @@ import (
  
  var serverCmd = &cobra.Command{
  	Use:          "server",
@@ -286,7 +275,7 @@ index 5f73ba0501..2de7469081 100644
  	RunE:         serverCmdF,
  	SilenceUsage: true,
  }
-@@ -41,7 +41,7 @@ func serverCmdF(command *cobra.Command, args []string) error {
+@@ -40,7 +40,7 @@ func serverCmdF(command *cobra.Command, args []string) error {
  	interruptChan := make(chan os.Signal, 1)
  
  	if err := utils.TranslationsPreInit(); err != nil {
@@ -312,21 +301,9 @@ similarity index 100%
 rename from server/cmd/mattermost/commands/utils_test.go
 rename to server/cmd/mostlymatter/commands/utils_test.go
 diff --git a/server/cmd/mattermost/commands/version.go b/server/cmd/mostlymatter/commands/version.go
-similarity index 92%
+similarity index 100%
 rename from server/cmd/mattermost/commands/version.go
 rename to server/cmd/mostlymatter/commands/version.go
-index 5a5a5f160d..b0c0dc11ff 100644
---- a/server/cmd/mattermost/commands/version.go
-+++ b/server/cmd/mostlymatter/commands/version.go
-@@ -16,7 +16,7 @@ var VersionCmd = &cobra.Command{
- }
- 
- func init() {
--	VersionCmd.Flags().Bool("skip-server-start", false, "Skip the server initialization and return the Mattermost version without the DB version.")
-+	VersionCmd.Flags().Bool("skip-server-start", false, "Skip the server initialization and return the Mostlymatter version without the DB version.")
- 	VersionCmd.Flags().MarkDeprecated("skip-server-start", "This flag is not necessary anymore and the flag will be removed in the future releases. Consider removing it from your scripts.")
- 	RootCmd.AddCommand(VersionCmd)
- }
 diff --git a/server/cmd/mattermost/commands/version_test.go b/server/cmd/mostlymatter/commands/version_test.go
 similarity index 100%
 rename from server/cmd/mattermost/commands/version_test.go
@@ -351,10 +328,10 @@ diff --git a/server/cmd/mattermost/main_test.go b/server/cmd/mostlymatter/main_t
 similarity index 96%
 rename from server/cmd/mattermost/main_test.go
 rename to server/cmd/mostlymatter/main_test.go
-index 8ec8a0bea4..c661c2012c 100644
+index e6fa87e1e1..5a52eddde1 100644
 --- a/server/cmd/mattermost/main_test.go
 +++ b/server/cmd/mostlymatter/main_test.go
-@@ -12,7 +12,7 @@ import (
+@@ -11,7 +11,7 @@ import (
  
  // TestRunMain can be used to track code coverage in integration tests.
  // To run this:
