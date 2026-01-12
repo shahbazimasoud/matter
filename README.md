@@ -29,7 +29,7 @@ If you’re working on a SSO-capable fork, please let us now so we can point peo
 
 Go to <https://packages.framasoft.org/projects/mostlymatter/> to get the binaries you want.
 
-Follow the instructions on top of the page to verify the binaries you downloaded.
+Follow the instructions on top of the page to verify and install the binaries you downloaded.
 
 ## License
 
